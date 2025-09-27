@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code4Kids LMS | Nigerian EdTech</title>
+    <!-- Placeholder for Manifest and Service Worker registration as requested by PWA requirements -->
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        /* --- CSS: Custom Tailwind-like Utilities & 3D Neumorphism --- */
+        
+        /* Color Palette & Variables */
+        :root {
+            --primary: #BBFF88; /* App Green */
+            --primary-dark: #A5E078; /* Active Green */
+            --secondary: #2C3E50; /* Dark Slate Blue for text/icons */
+            --danger: #E74C3C;
+            --text-color: #333;
+            --bg-light: #F0F4F8; /* Light background for the LMS environment */
+            --bg-main: #FFFFFF; /* Main card/content area */
+            /* 3D Neumorphic Shadows (Light source top-left) */
+            --shadow-light: 4px 4px 10px rgba(0, 0, 0, 0.15); 
+            --shadow-highlight: -2px -2px 5px rgba(255, 255, 255, 0.7);
+            --shadow-inset: inset 2px 2px 5px rgba(0, 0, 0, 0.1), inset -2px -2px 5px rgba(255, 255, 255, 0.8);
+        }
+
+        /* Base & Layout */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-light); color: var(--text-color); }
+        .app-container {
+            max-width: 420px; /* Mobile-first design */
+            margin: 0 auto;
+            min-height: 100vh;
+            background-color: var(--bg-main);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden; /* Hide horizontal scroll */
+        }
+        .view { padding: 80px 20px 80px 20px; min-height: calc(100vh - 70px); }
+        h1, h2, h3 { color: var(--secondary); margin-bottom: 1rem; }
+        .text-center { text-align: center; }
+        .mt-4 { margin-top: 1rem; }
+        .mt-5 { margin-top: 1.5rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .p-4 { padding: 1rem; }
+        .rounded-lg { border-radius: 12px; }
+
+        /* --- Components: 3D Styling --- */
+
+        /* Header */
+        .app-header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background-color: var(--bg-main);
+            box-shadow: var(--shadow-light); /* Floating effect */
+            z-index: 100;
+        }
+        .header-title { font-size: 1.5rem; font-weight: 800; }
+        .notification-icon-container { position: relative; cursor: pointer; }
+        .notification-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: var(--danger);
+            color: white;
+            border-radius: 50%;
+            padding: 2px 6px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        /* 3D Primary Button */
+        .btn-primary {
+            display: block;
+            width: 100%;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(145deg, var(--primary), var(--primary-dark));
+            color: var(--secondary);
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: var(--shadow-light), var(--shadow-highlight); /* Raised effect */
+            transition: all 0.2s ease;
+        }
+        .btn-primary:active {
+            /* Engraved/Pressed Effect */
+            background: var(--primary-dark);
+            box-shadow: var(--shadow-inset);
+        }
+        .btn-danger { background-color: var(--danger); color: white; }
+
+        /* Forms: Recessed/Engraved Inputs */
+        .auth-tabs { display: flex; margin-bottom: 20px; }
+        .tab-btn {
+            flex-grow: 1;
+            padding: 10px;
+            border: none;
+            background-color: var(--bg-light);
+            cursor: pointer;
+            font-weight: 600;
+            border-radius: 8px 8px 0 0;
+            transition: background-color 0.2s;
+        }
+        .tab-btn.active {
+            background-color: var(--bg-main);
+            box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
+        }
+        .tab-content { padding: 20px 0; background-color: var(--bg-main); border-radius: 0 0 12px 12px; }
+
+        .form-input-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            background-color: var(--bg-light);
+            box-shadow: var(--shadow-inset); /* Recessed look */
+            padding: 8px 12px;
+        }
+        .form-input-group input, 
+        .form-input-group button { 
+            background: none; border: none; outline: none; padding: 0 5px; flex-grow: 1; 
+        }
+        .form-input-group svg { width: 20px; height: 20px; fill: var(--secondary); margin-right: 10px; }
+        .phone-input .country-code-display { 
+            font-weight: bold; padding-right: 10px; border-right: 1px solid #ccc;
+            font-size: 0.9rem;
+        }
+        .password-input { position: relative; }
+        .password-toggle-btn { flex-grow: 0; }
+        .checkbox-group label { margin-left: 10px; cursor: pointer; font-size: 0.9rem; }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            background-color: var(--bg-main);
+            box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+        }
+        .nav-btn {
+            background: none;
+            border: none;
+            padding: 10px;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+        .nav-btn.active {
+            background-color: var(--primary);
+            box-shadow: var(--shadow-inset); /* Pressed effect when active */
+        }
+        .nav-icon { width: 28px; height: 28px; fill: var(--secondary); }
+
+        /* Preloader Banner */
+        #preloader-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 200;
+        }
+        #preloader-banner h1 { 
+            color: var(--secondary); 
+            font-size: 3rem; 
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2); 
+            margin-bottom: 20px;
+        }
+        .preloader-svg {
+            fill: var(--secondary);
+            animation: spin 2s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* Modal & Toast */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 300;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background-color: var(--bg-main);
+            margin: 15% auto;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: var(--shadow-light);
+            width: 80%;
+            max-width: 400px;
+        }
+        #toast-notification {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--secondary);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 400;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s, bottom 0.5s;
+        }
+
+        /* Profile Specific */
+        .profile-pic-area { text-align: center; margin-bottom: 20px; }
+        .profile-pic-area img {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid var(--primary);
+            box-shadow: var(--shadow-light);
+            margin-bottom: 10px;
+        }
+        .profile-pic-area label {
+             display: inline-block;
+             width: auto;
+             padding: 8px 15px;
+             font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SVG Icon Sprite (used for all icons) -->
+    <svg id="svg-sprite" style="display: none;">
+        <symbol id="icon-home" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+        <symbol id="icon-book" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></symbol>
+        <symbol id="icon-chart" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></symbol>
+        <symbol id="icon-user" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></symbol>
+        <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M19.4 12.98l.01.02c.32.72-.03 1.55-.75 1.87l-1.95.84c.08.38.12.77.12 1.16v1.92c0 .71-.59 1.25-1.29 1.13l-1.98-.3c-.48.42-1.05.74-1.68.93l-.22 2.07c-.1.66-.69 1.14-1.35 1.14h-3.8c-.66 0-1.25-.48-1.35-1.14l-.22-2.07c-.63-.19-1.2-.51-1.68-.93l-1.98.3c-.7.12-1.29-.42-1.29-1.13v-1.92c0-.39.04-.78.12-1.16l-1.95-.84c-.72-.32-1.07-1.15-.75-1.87l.01-.02c.3-.65.92-1.07 1.62-1.07h.01c.7 0 1.3.42 1.62 1.07l.01.02.01-.02c.3-.65.92-1.07 1.62-1.07H9.2c.4-.7.86-1.32 1.38-1.85L9.58 7.3c-.32-.72.03-1.55.75-1.87l1.95-.84c-.08-.38-.12-.77-.12-1.16V3.41c0-.71.59-1.25 1.29-1.13l1.98.3c.48-.42 1.05-.74 1.68-.93l.22-2.07c.1-.66.69-1.14 1.35-1.14h3.8c.66 0 1.25.48 1.35 1.14l.22 2.07c.63.19 1.2.51 1.68.93l1.98-.3c.7-.12 1.29.42 1.29 1.13v1.92c0 .39-.04.78-.12 1.16l1.95.84c.72.32 1.07 1.15.75 1.87l-.01.02c-.3.65-.92 1.07-1.62 1.07zm-7.4-4c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4z"/></symbol>
+        <symbol id="icon-bell" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6V7c0-2.76-2.24-5-5-5S7 4.24 7 7v9l-2 2v1h14v-1l-2-2z"/></symbol>
+        <symbol id="icon-lock" viewBox="0 0 24 24"><path d="M18 10h-1V7c0-2.76-2.24-5-5-5S7 4.24 7 7v3H6c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3-9H9V7c0-1.66 1.34-3 3-3s3 1.34 3 3v3z"/></symbol>
+        <symbol id="icon-phone" viewBox="0 0 24 24"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></symbol>
+        <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></symbol>
+        <symbol id="icon-eye-off" viewBox="0 0 24 24"><path d="M12 6c3.79 0 7.17 2.13 8.82 5.5l1.38 2.5L23 15l-1.18-2.17c-.75-1.38-1.73-2.5-2.92-3.4L18.7 8.5zM12 17c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm6-9l-1.2-1.2c-2.23-1.75-4.87-2.7-7.6-2.8-.2-.02-.4-.03-.6-.03-2.6 0-5.1.7-7.3 2L2 9.4l1.4 1.4c.5-1.3 1.2-2.5 2.1-3.6L7.3 5.4c.6-.6 1.4-.9 2.3-1.1 1.7-.3 3.4-.3 5.1 0 .9.1 1.7.5 2.3 1.1z"/></symbol>
+    </svg>
+
+    <!-- Preloader Overlay -->
+    <div id="preloader-overlay">
+        <div id="preloader-banner" class="text-center">
+            <h1>Code4Kids</h1>
+            <p style="color:var(--secondary); font-weight: 500;">Learning to Code, Nigerian Style 🇳🇬</p>
+            <!-- Animated SVG for preloader -->
+            <svg class="preloader-svg mt-4" width="60" height="60" viewBox="0 0 24 24">
+                <use href="#icon-settings"></use>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Main Application Container -->
+    <div id="app" class="app-container" style="display:none;">
+
+        <!-- Header with Notifications -->
+        <header class="app-header">
+            <h2 class="header-title">Code4Kids</h2>
+            <div id="notification-bell" class="notification-icon-container">
+                <svg class="nav-icon"><use href="#icon-bell"></use></svg>
+                <span id="notification-count" class="notification-count" style="display:none;">0</span>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main id="main-content">
+            <!-- Auth Page View (Initial View) -->
+            <section id="auth-page" class="view active-view"></section>
+
+            <!-- Dashboard View -->
+            <section id="dashboard-page" class="view" style="display:none;"></section>
+
+            <!-- Courses View -->
+            <section id="courses-page" class="view" style="display:none;"></section>
+
+            <!-- Progress View -->
+            <section id="progress-page" class="view" style="display:none;"></section>
+
+            <!-- Profile Settings View -->
+            <section id="profile-page" class="view" style="display:none;"></section>
+
+            <!-- Settings View -->
+            <section id="settings-page" class="view" style="display:none;"></section>
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <button class="nav-btn active" data-view="dashboard"><svg class="nav-icon"><use href="#icon-home"></use></svg></button>
+            <button class="nav-btn" data-view="courses"><svg class="nav-icon"><use href="#icon-book"></use></svg></button>
+            <button class="nav-btn" data-view="progress"><svg class="nav-icon"><use href="#icon-chart"></use></svg></button>
+            <button class="nav-btn" data-view="profile"><svg class="nav-icon"><use href="#icon-user"></use></svg></button>
+            <button class="nav-btn" data-view="settings"><svg class="nav-icon"><use href="#icon-settings"></use></svg></button>
+        </nav>
+    </div>
+
+    <!-- Toast Notification Area -->
+    <div id="toast-notification"></div>
+
+    <!-- Terms and Conditions Modal -->
+    <div id="terms-modal" class="modal">
+        <div class="modal-content">
+            <h2>Terms & Conditions</h2>
+            <p class="mb-4">Welcome to Code4Kids! By registering, you agree to these terms:</p>
+            <ul style="margin-left: 20px; list-style-type: disc; margin-bottom: 20px; font-size: 0.9rem;">
+                <li>All educational content is for personal use only.</li>
+                <li>Data privacy is guaranteed; your progress will be stored securely.</li>
+                <li>This is a safe and inclusive learning environment for all Nigerian children.</li>
+            </ul>
+            <button id="close-terms-modal-btn" class="btn-primary">Acknowledge & Close</button>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal (Replaces window.confirm) -->
+    <div id="confirmation-modal" class="modal">
+        <div class="modal-content text-center">
+            <h3 id="confirm-message">Are you sure?</h3>
+            <div style="display: flex; justify-content: space-around; margin-top: 20px;">
+                <button id="confirm-yes" class="btn-primary" style="width: 45%; background-color: var(--danger); color: white;">Yes</button>
+                <button id="confirm-no" class="btn-primary" style="width: 45%;">No</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        // --- JavaScript & jQuery Logic (app.js content) ---
+        
+        $(function() {
+            // --- CONSTANTS AND STATE ---
+            const USER_DATA_KEY = 'code4kids_active_user';
+            const ALL_USERS_KEY = 'code4kids_all_users';
+            const COURSE_DATA_KEY = 'code4kids_courses';
+            const AUTH_COOKIE_NAME = 'code4kids_auth_token';
+            const VIEW_STATE_KEY = 'code4kids_current_view'; // Stored in Session Storage for temporary persistence
+
+            let usersData = []; // Master list of all users
+            let coursesData = [];
+            let currentUser = null;
+            let notificationQueue = [];
+
+            // --- 1. Utility Functions (Persistence, Notifications, Modals) ---
+
+            function setCookie(name, value, days) {
+                let expires = "";
+                if (days) {
+                    let date = new Date();
+                    date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+                    expires = "; expires=" + date.toUTCString();
+                }
+                document.cookie = name + "=" + (value || "") + expires + "; path=/";
+            }
+
+            function getCookie(name) {
+                const nameEQ = name + "=";
+                const ca = document.cookie.split(';');
+                for(let i = 0; i < ca.length; i++) {
+                    let c = ca[i];
+                    while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+                    if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
+                }
+                return null;
+            }
+
+            function setStorage(key, value, isSession = false) {
+                const storage = isSession ? sessionStorage : localStorage;
+                storage.setItem(key, JSON.stringify(value));
+            }
+
+            function getStorage(key, isSession = false) {
+                const storage = isSession ? sessionStorage : localStorage;
+                const data = storage.getItem(key);
+                return data ? JSON.parse(data) : null;
+            }
+
+            // Custom Alert (Toast)
+            function showToast(message, duration = 3000) {
+                const $toast = $('#toast-notification');
+                $toast.text(message).css({ opacity: 1, bottom: '80px' }).show();
+
+                setTimeout(() => {
+                    $toast.css({ opacity: 0, bottom: '60px' });
+                    setTimeout(() => $toast.hide(), 500);
+                }, duration);
+            }
+            
+            // Custom Confirmation Modal
+            function showConfirmation(message, callback) {
+                const $modal = $('#confirmation-modal');
+                $('#confirm-message').text(message);
+                
+                // Clear previous listeners
+                $('#confirm-yes').off('click');
+                $('#confirm-no').off('click');
+
+                $('#confirm-yes').on('click', () => {
+                    $modal.hide();
+                    callback(true);
+                });
+
+                $('#confirm-no').on('click', () => {
+                    $modal.hide();
+                    callback(false);
+                });
+
+                $modal.show();
+            }
+
+
+            // --- 2. Data Fetching and Initialization ---
+
+            async function fetchData() {
+                try {
+                    // Fetch users data (Mocking a real API call to users.json)
+                    const usersResponse = await $.getJSON("users.json");
+                    // Use a unique ID for new users if not provided by mock data
+                    usersData = usersResponse.users.map(u => ({ ...u, id: u.id || crypto.randomUUID() }));
+                    setStorage(ALL_USERS_KEY, usersData); // Persist all users data locally
+
+                    // Fetch courses data
+                    const coursesResponse = await $.getJSON("courses.json");
+                    coursesData = coursesResponse.courses;
+                    setStorage(COURSE_DATA_KEY, coursesData);
+
+                    console.log("Initial data loaded successfully.");
+                } catch (error) {
+                    console.error("Error fetching JSON data. Using local storage backup.", error);
+                    // Fallback: Load data from local storage if fetch fails
+                    usersData = getStorage(ALL_USERS_KEY) || [];
+                    coursesData = getStorage(COURSE_DATA_KEY) || [];
+                }
+            }
+
+            function initApp() {
+                // Check if user data exists in local storage (faster persistence)
+                const persistedUser = getStorage(USER_DATA_KEY);
+                const authToken = getCookie(AUTH_COOKIE_NAME);
+                
+                if (persistedUser && authToken) {
+                    // Quick restoration of user state
+                    currentUser = persistedUser;
+                }
+
+                // Preloader Logic
+                $("#preloader-overlay").delay(1500).fadeOut('slow', function() {
+                    $("#app").fadeIn('slow', function() {
+                        // After fade in, navigate to correct page
+                        if (currentUser) {
+                            // Load last page visited from session storage, defaulting to dashboard
+                            const lastView = getStorage(VIEW_STATE_KEY, true) || 'dashboard';
+                            navigateTo(lastView);
+                            showToast(`Welcome back, ${currentUser.fullName.split(' ')[0]}!`);
+                        } else {
+                            navigateTo('auth');
+                        }
+                    });
+                });
+
+                // Attach global listeners
+                attachGlobalListeners();
+            }
+            
+            function attachGlobalListeners() {
+                // Navigation Handlers
+                $('.nav-btn').on('click', function() {
+                    const view = $(this).data('view');
+                    navigateTo(view);
+                });
+
+                // Terms Modal Handlers
+                $(document).on('click', '#open-terms-modal', (e) => {
+                    e.preventDefault();
+                    $('#terms-modal').show();
+                });
+                $('#close-terms-modal-btn').on('click', () => {
+                    $('#terms-modal').hide();
+                });
+                
+                // Notifications Modal/Queue
+                $('#notification-bell').on('click', showNotificationsModal);
+            }
+
+            // --- 3. Routing and View Management ---
+
+            function navigateTo(viewId) {
+                if (!currentUser && viewId !== 'auth') {
+                    showToast('Please sign in to access the LMS features.');
+                    viewId = 'auth';
+                }
+
+                // Update active nav button
+                $('.nav-btn').removeClass('active');
+                $(`.nav-btn[data-view="${viewId}"]`).addClass('active');
+
+                // Persist view in Session Storage (for refresh persistence)
+                setStorage(VIEW_STATE_KEY, viewId, true);
+                
+                // Show/Hide views
+                $('.view').hide();
+                const $targetView = $(`#${viewId}-page`);
+                $targetView.show();
+                
+                // Render content based on view
+                switch (viewId) {
+                    case 'auth':
+                        renderAuthPage();
+                        break;
+                    case 'dashboard':
+                        renderDashboard();
+                        break;
+                    case 'profile':
+                        renderProfilePage();
+                        break;
+                    case 'courses':
+                        renderCoursesPage();
+                        break;
+                    case 'progress':
+                        renderProgressPage();
+                        break;
+                    case 'settings':
+                        renderSettingsPage();
+                        break;
+                }
+            }
+
+            // --- 4. Authentication and Form Logic ---
+
+            function getSignupFormHtml() {
+                return `
+                    <form id="signup-form">
+                        <h3 class="mb-4">Create Your Account</h3>
+                        <!-- Full Name Input -->
+                        <div class="form-input-group">
+                            <svg><use href="#icon-user"></use></svg>
+                            <input type="text" id="signup-fullname" placeholder="Full Name" required>
+                        </div>
+        
+                        <!-- Phone Number Input with Flag/Code -->
+                        <div class="form-input-group phone-input">
+                            <span class="country-code-display">🇳🇬 +234</span>
+                            <input type="tel" id="signup-phone" placeholder="Phone Number (e.g., 8012345678)" pattern="[0-9]{10,11}" required maxlength="11">
+                        </div>
+        
+                        <!-- Password Input with Toggle -->
+                        <div class="form-input-group password-input">
+                            <svg><use href="#icon-lock"></use></svg>
+                            <input type="password" id="signup-password" placeholder="Password (min 6 chars)" required minlength="6">
+                            <button type="button" class="password-toggle-btn"><svg><use href="#icon-eye"></use></svg></button>
+                        </div>
+        
+                        <button type="submit" class="btn-primary mt-4">Create Account</button>
+                        <p class="text-center" style="font-size: 0.85rem; margin-top: 15px;">By signing up you agree to our <a href="#" id="open-terms-modal" style="color: var(--secondary); font-weight: 600;">Terms and Conditions</a></p>
+                    </form>
+                `;
+            }
+
+            function getSigninFormHtml() {
+                return `
+                    <form id="signin-form">
+                        <h3 class="mb-4">Sign In</h3>
+                        <!-- Phone Number Input -->
+                        <div class="form-input-group phone-input">
+                            <span class="country-code-display">🇳🇬 +234</span>
+                            <input type="tel" id="signin-phone" placeholder="Phone Number" pattern="[0-9]{10,11}" required maxlength="11">
+                        </div>
+        
+                        <!-- Password Input with Toggle -->
+                        <div class="form-input-group password-input">
+                            <svg><use href="#icon-lock"></use></svg>
+                            <input type="password" id="signin-password" placeholder="Password" required>
+                            <button type="button" class="password-toggle-btn"><svg><use href="#icon-eye"></use></svg></button>
+                        </div>
+        
+                        <!-- Remember Me Checkbox -->
+                        <div class="form-input-group checkbox-group" style="box-shadow: none;">
+                            <input type="checkbox" id="remember-me" style="width: auto; flex-grow: 0;">
+                            <label for="remember-me">Remember Me</label>
+                        </div>
+        
+                        <button type="submit" class="btn-primary mt-4">Sign In</button>
+                    </form>
+                `;
+            }
+
+            function renderAuthPage() {
+                // Dynamically create the tabbed interface
+                const authHtml = `
+                    <div class="auth-tabs">
+                        <button class="tab-btn active" data-tab="signin-tab">Sign In</button>
+                        <button class="tab-btn" data-tab="signup-tab">Sign Up</button>
+                    </div>
+                    <div id="signin-tab" class="tab-content active-tab">${getSigninFormHtml()}</div>
+                    <div id="signup-tab" class="tab-content" style="display:none;">${getSignupFormHtml()}</div>
+                `;
+                $('#auth-page').html(authHtml);
+
+                // Tab switching logic
+                $('.tab-btn').on('click', function() {
+                    const tabId = $(this).data('tab');
+                    $('.tab-btn').removeClass('active');
+                    $(this).addClass('active');
+                    $('.tab-content').hide().removeClass('active-tab');
+                    $(`#${tabId}`).show().addClass('active-tab');
+                    attachFormListeners(); // Re-attach listeners after content is rendered
+                });
+                
+                attachFormListeners();
+            }
+            
+            function attachFormListeners() {
+                // Password Toggle
+                $('.password-toggle-btn').off('click').on('click', function() {
+                    const passwordInput = $(this).siblings('input[type="password"], input[type="text"]');
+                    const isPassword = passwordInput.attr('type') === 'password';
+                    passwordInput.attr('type', isPassword ? 'text' : 'password');
+                    $(this).find('use').attr('href', isPassword ? '#icon-eye-off' : '#icon-eye');
+                });
+
+                // Sign Up Submission
+                $('#signup-form').off('submit').on('submit', function(e) {
+                    e.preventDefault();
+                    const phone = $('#signup-phone').val().trim();
+                    const password = $('#signup-password').val();
+                    const fullName = $('#signup-fullname').val().trim();
+
+                    if (usersData.some(u => u.phone === phone)) {
+                        showToast('Verification: Account with this phone number already exists. Please sign in.');
+                        $('.tab-btn[data-tab="signin-tab"]').click();
+                        return;
+                    }
+
+                    const newUser = {
+                        id: crypto.randomUUID(),
+                        fullName,
+                        phone,
+                        password, // Stored as plain text for mock (In prod: MUST be hashed!)
+                        profilePicture: 'https://placehold.co/100x100/BBFF88/2C3E50?text=C4K',
+                        progress: {},
+                        studyTime: 0 // Initialize study time
+                    };
+                    usersData.push(newUser);
+                    setStorage(ALL_USERS_KEY, usersData);
+                    showToast('Registration successful! Please sign in.');
+                    
+                    // Switch to sign in tab
+                    $('.tab-btn[data-tab="signin-tab"]').click();
+                    $('#signin-phone').val(phone); // Pre-fill phone number
+                });
+
+                // Sign In Submission
+                $('#signin-form').off('submit').on('submit', function(e) {
+                    e.preventDefault();
+                    const phone = $('#signin-phone').val().trim();
+                    const password = $('#signin-password').val();
+                    const rememberMe = $('#remember-me').is(':checked');
+
+                    const user = usersData.find(u => u.phone === phone && u.password === password);
+
+                    if (user) {
+                        currentUser = user;
+                        
+                        // Token creation (simple base64 encoding of non-sensitive data)
+                        const token = btoa(JSON.stringify({ id: user.id, phone: user.phone }));
+
+                        const days = rememberMe ? 7 : null;
+                        setCookie(AUTH_COOKIE_NAME, token, days);
+                        
+                        // Persist current user data locally
+                        setStorage(USER_DATA_KEY, currentUser);
+
+                        showToast(`Authentication Successful! Logging in...`);
+                        navigateTo('dashboard');
+                    } else {
+                        showToast('Validation Failed: Invalid phone number or password.');
+                    }
+                });
+            }
+
+            function updateUser(updatedUser) {
+                // Update active user state
+                currentUser = updatedUser;
+                setStorage(USER_DATA_KEY, currentUser);
+                
+                // Update master user list (simulating database update)
+                const userIndex = usersData.findIndex(u => u.id === updatedUser.id);
+                if (userIndex !== -1) {
+                    usersData[userIndex] = updatedUser;
+                    setStorage(ALL_USERS_KEY, usersData); 
+                }
+            }
+            
+            // --- 5. Dashboard and Real-time Tracking ---
+            
+            let sessionInterval = null;
+
+            function renderDashboard() {
+                if (!currentUser) return;
+                
+                const dashboardHtml = `
+                    <h2 class="mb-4">Dashboard</h2>
+                    <h3 style="color: #777; font-size: 1.2rem;">Welcome back, ${currentUser.fullName.split(' ')[0]}! 👋</h3>
+                    
+                    <div class="p-4 rounded-lg mt-5" style="background-color: var(--bg-light); box-shadow: var(--shadow-light);">
+                        <h3 style="color: var(--secondary); margin-bottom: 10px;">Study Tracker (Real-Time Mock)</h3>
+                        <p>Total Minutes Logged: <strong id="study-time-display">${currentUser.studyTime || 0}</strong></p>
+                        <button id="toggle-session-btn" class="btn-primary mt-4">${sessionInterval ? 'End Session' : 'Start Coding Session'}</button>
+                    </div>
+
+                    <h3 class="mt-5">Explore Courses</h3>
+                    <div id="course-list">
+                        ${coursesData.slice(0, 3).map(course => `
+                            <div class="p-4 rounded-lg mb-3" style="background-color: var(--bg-main); box-shadow: var(--shadow-light); border: 1px solid var(--primary-dark);">
+                                <h4>${course.title}</h4>
+                                <p style="font-size: 0.9rem; color: #555;">Level: ${course.level} | ${course.modules} Modules</p>
+                                <p style="font-size: 1.1rem; font-weight: 700; color: var(--primary-dark);">${course.price}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                $('#dashboard-page').html(dashboardHtml);
+                
+                // Ensure button reflects current state
+                const $toggleBtn = $('#toggle-session-btn');
+                if(sessionInterval) {
+                     $toggleBtn.removeClass('btn-primary').addClass('btn-danger').text('End Session');
+                } else {
+                     $toggleBtn.removeClass('btn-danger').addClass('btn-primary').text('Start Coding Session');
+                }
+
+                $toggleBtn.off('click').on('click', toggleStudySession);
+                
+                // If a session was running before refresh, restart the interval
+                if (sessionInterval) {
+                    startInterval();
+                }
+            }
+            
+            function toggleStudySession() {
+                if (sessionInterval) {
+                    clearInterval(sessionInterval);
+                    sessionInterval = null;
+                    showToast('Coding session ended. Progress saved.');
+                } else {
+                    startInterval();
+                    showToast('Coding session started! Time is ticking...', 5000);
+                }
+                renderDashboard(); // Re-render to update button text
+            }
+            
+            function startInterval() {
+                sessionInterval = setInterval(() => {
+                    if (currentUser) {
+                        currentUser.studyTime = (currentUser.studyTime || 0) + 1;
+                        $('#study-time-display').text(currentUser.studyTime);
+                        updateUser(currentUser); // Persist update every second (in a real app, this would be less frequent)
+                    }
+                }, 1000); // 1 second for demo. Use 60000ms for 1 minute in production.
+            }
+            
+            // --- 6. Profile Settings ---
+
+            function renderProfilePage() {
+                if (!currentUser) return;
+            
+                const profileHtml = `
+                    <h2 class="mb-4">Profile Settings</h2>
+                    <div class="profile-pic-area">
+                        <img id="current-profile-pic" src="${currentUser.profilePicture}" alt="Profile Picture">
+                        <input type="file" id="profile-pic-upload" accept="image/*" style="display:none;">
+                        <label for="profile-pic-upload" class="btn-primary small" style="margin-top: 10px;">Change Photo</label>
+                    </div>
+            
+                    <form id="edit-profile-form">
+                        <h3 style="font-size: 1.1rem; margin-top: 20px;">Edit Information</h3>
+                        
+                        <!-- Full Name Input -->
+                        <div class="form-input-group mt-4">
+                            <svg><use href="#icon-user"></use></svg>
+                            <input type="text" id="edit-fullname" placeholder="Full Name" value="${currentUser.fullName}" required>
+                        </div>
+                        
+                        <!-- Password Change -->
+                        <div class="form-input-group password-input">
+                            <svg><use href="#icon-lock"></use></svg>
+                            <input type="password" id="edit-password" placeholder="New Password (Leave blank to keep current)">
+                            <button type="button" class="password-toggle-btn"><svg><use href="#icon-eye"></use></svg></button>
+                        </div>
+            
+                        <button type="submit" class="btn-primary mt-4">Save Changes</button>
+                    </form>
+            
+                    <button id="delete-account-btn" class="btn-primary mt-5 btn-danger">Delete Account</button>
+                    <button id="logout-btn" class="btn-primary mt-3" style="background-color: #ddd; color: #333;">Log Out</button>
+                `;
+                $('#profile-page').html(profileHtml);
+
+                // Edit Profile Submission
+                $('#edit-profile-form').off('submit').on('submit', function(e) {
+                    e.preventDefault();
+                    const newFullName = $('#edit-fullname').val().trim();
+                    const newPassword = $('#edit-password').val();
+                    
+                    if (newPassword && newPassword.length < 6) {
+                        return showToast('New password must be at least 6 characters.');
+                    }
+            
+                    currentUser.fullName = newFullName;
+                    if (newPassword) {
+                        currentUser.password = newPassword;
+                    }
+
+                    updateUser(currentUser);
+                    showToast('Profile updated successfully!');
+                    $('#edit-password').val(''); // Clear password field after save
+                });
+            
+                // Profile Picture Upload Logic (Saves as base64 string)
+                $('#profile-pic-upload').on('change', function() {
+                    const file = this.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            $('#current-profile-pic').attr('src', e.target.result);
+                            currentUser.profilePicture = e.target.result; 
+                            updateUser(currentUser);
+                            showToast('Profile picture updated!');
+                        }
+                        reader.readAsDataURL(file);
+                    }
+                });
+
+                // Delete Account
+                $('#delete-account-btn').on('click', function() {
+                    showConfirmation("Are you sure you want to delete your account? This action is irreversible.", (result) => {
+                        if (result) {
+                            usersData = usersData.filter(u => u.id !== currentUser.id);
+                            setStorage(ALL_USERS_KEY, usersData);
+                            setCookie(AUTH_COOKIE_NAME, '', -1); 
+                            localStorage.removeItem(USER_DATA_KEY);
+                            currentUser = null;
+                            showToast('Account deleted successfully. Sorry to see you go!', 5000);
+                            navigateTo('auth');
+                        }
+                    });
+                });
+                
+                // Logout
+                $('#logout-btn').on('click', function() {
+                    if (sessionInterval) clearInterval(sessionInterval);
+                    sessionInterval = null;
+                    setCookie(AUTH_COOKIE_NAME, '', -1); 
+                    localStorage.removeItem(USER_DATA_KEY);
+                    currentUser = null;
+                    showToast('Logged out successfully.');
+                    navigateTo('auth');
+                });
+            }
+            
+            function renderCoursesPage() {
+                 $('#courses-page').html(`
+                    <h2>All Courses</h2>
+                    <p style="color: #777; margin-bottom: 20px;">Explore the full catalog of programming adventures!</p>
+                    <div id="course-list-full">
+                        ${coursesData.map(course => `
+                            <div class="p-4 rounded-lg mb-3" style="background-color: var(--bg-main); box-shadow: var(--shadow-light); border-left: 5px solid var(--primary);">
+                                <h4>${course.title}</h4>
+                                <p style="font-size: 0.9rem; color: #555;">${course.description}</p>
+                                <span style="font-weight: bold; color: var(--secondary); margin-top: 5px; display: block;">${course.level} | ${course.price}</span>
+                                <button class="btn-primary mt-2" style="width: 100px; padding: 8px;">Enroll</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                 `);
+            }
+            
+            function renderProgressPage() {
+                 $('#progress-page').html(`
+                    <h2>Learning Progress</h2>
+                    <p style="color: #777; margin-bottom: 20px;">Track your achievements and see how far you've come.</p>
+                    <div class="p-4 rounded-lg" style="background-color: var(--bg-light); box-shadow: var(--shadow-inset);">
+                        <h4 class="mb-3">My Stats</h4>
+                        <p>Total Courses Started: <strong>${Object.keys(currentUser.progress).length}</strong></p>
+                        <p>Total Study Time: <strong>${currentUser.studyTime || 0} minutes</strong></p>
+                    </div>
+                    
+                    <h4 class="mt-5">Course Completion</h4>
+                    <ul style="list-style: none;">
+                    ${coursesData.map(course => {
+                        const progress = currentUser.progress[course.id] || 0;
+                        return `
+                            <li class="mt-4">
+                                <p style="font-weight: 600;">${course.title} - ${progress}% Complete</p>
+                                <div style="height: 10px; background-color: #ddd; border-radius: 5px;">
+                                    <div style="height: 100%; width: ${progress}%; background-color: var(--primary); border-radius: 5px;"></div>
+                                </div>
+                            </li>
+                        `;
+                    }).join('')}
+                    </ul>
+                 `);
+            }
+            
+            function renderSettingsPage() {
+                 $('#settings-page').html(`
+                    <h2>App Settings</h2>
+                    <p style="color: #777; margin-bottom: 20px;">Manage app preferences and accessibility.</p>
+                    
+                    <div class="p-4 rounded-lg" style="background-color: var(--bg-light); box-shadow: var(--shadow-inset);">
+                        <h4 class="mb-3">General</h4>
+                        <p>App ID: <code style="font-size: 0.8rem; background: #eee; padding: 2px 4px; border-radius: 4px;">${'Code4Kids-LMS-PWA-V1'}</code></p>
+                        <p>Current User ID: <code style="font-size: 0.8rem; background: #eee; padding: 2px 4px; border-radius: 4px;">${currentUser.id}</code></p>
+                    </div>
+                    
+                    <div class="p-4 rounded-lg mt-4" style="background-color: var(--bg-light); box-shadow: var(--shadow-inset);">
+                        <h4 class="mb-3">Language</h4>
+                        <p>Default Language: English</p>
+                        <p>Localization Mock: <strong style="color: var(--primary-dark);">Yoruba / Igbo / Hausa</strong> coming soon!</p>
+                    </div>
+                 `);
+            }
+
+            // --- 7. Notification Logic (In-App Real-time) ---
+
+            function addNotification(message) {
+                const newNotification = {
+                    id: crypto.randomUUID(),
+                    message: message,
+                    timestamp: new Date().toLocaleTimeString(),
+                    read: false
+                };
+                notificationQueue.unshift(newNotification);
+                updateNotificationCount();
+                showToast(message, 7000); // Show toast for immediate feedback
+            }
+
+            function updateNotificationCount() {
+                const unreadCount = notificationQueue.filter(n => !n.read).length;
+                const $count = $('#notification-count');
+                $count.text(unreadCount);
+                if (unreadCount > 0) {
+                    $count.show();
+                } else {
+                    $count.hide();
+                }
+            }
+            
+            function showNotificationsModal() {
+                // Mocking a modal or dropdown for notifications
+                // For simplicity, we'll just log and reset the count
+                
+                if (notificationQueue.length === 0) {
+                    showToast("No new activities or notifications.");
+                    return;
+                }
+                
+                let notificationLog = "Activity Log:\n";
+                notificationQueue.forEach(n => {
+                    notificationLog += `[${n.timestamp}] ${n.message}\n`;
+                    n.read = true; // Mark as read
+                });
+                
+                alert(notificationLog); // Using basic alert for log display (since custom modals are complex for lists)
+                
+                updateNotificationCount(); // Reset count after viewing
+            }
+            
+            // Mock Activity Generation (Simulating real-time server push)
+            setInterval(() => {
+                if (currentUser && Math.random() < 0.2) { // 20% chance every 10 seconds
+                    const mockActivities = [
+                        "A new course module just unlocked!",
+                        "Your coding challenge score was updated!",
+                        "Time to review your last lesson!",
+                        "Don't forget to practice today!"
+                    ];
+                    const randomMessage = mockActivities[Math.floor(Math.random() * mockActivities.length)];
+                    addNotification(randomMessage);
+                }
+            }, 10000); // Check every 10 seconds
+
+            // --- 8. Execution ---
+            fetchData().then(() => {
+                initApp();
+            });
+
+        });
+    </script>
+</body>
+</html>
